@@ -494,7 +494,7 @@
 
             React.useEffect(() => {
                 if (!db) return;
-                const unsubscribe = db.collection("stats").orderBy("timestamp", "desc").limit(100).onSnapshot(snapshot => {
+                const unsubscribe = db.collection("stats").orderBy("timestamp", "desc").limit(300).onSnapshot(snapshot => {
                     const data = snapshot.docs.map(doc => {
                         const docData = doc.data();
                         let timeMs = 0;
@@ -503,11 +503,10 @@
                         }
                         return { id: doc.id, timeMs: timeMs, ...docData };
                     });
-                    const currentSessionData = data.filter(item => item.timeMs === 0 || item.timeMs >= sessionStart);
-                    setStatsData(currentSessionData);
+                    setStatsData(data);
                 }, err => console.log(err));
                 return () => unsubscribe();
-            }, [sessionStart]);
+            }, []);
 
             React.useEffect(() => {
                 const handleKeyDown = (e) => {
@@ -656,7 +655,8 @@
             };
 
             const combinedSessionStats = React.useMemo(() => {
-                const merged = [...statsData];
+                const sessionServerData = statsData.filter(item => item.timeMs === 0 || item.timeMs >= sessionStart);
+                const merged = [...sessionServerData];
                 localSessionStats.forEach(localItem => {
                     const alreadyInServer = merged.some(serverItem =>
                         (serverItem.playerName || "").trim().toLowerCase() === (localItem.playerName || "").trim().toLowerCase() &&
@@ -671,12 +671,26 @@
                     }
                 });
                 return merged;
-            }, [statsData, localSessionStats]);
+            }, [statsData, localSessionStats, sessionStart]);
 
             const displayedStats = React.useMemo(() => {
-                let stats = [...combinedSessionStats];
                 if (isTeacherMode) {
-                    return stats.sort((a, b) => {
+                    const allSavedStats = [...statsData];
+                    localSessionStats.forEach(localItem => {
+                        const alreadyInServer = allSavedStats.some(serverItem =>
+                            (serverItem.playerName || "").trim().toLowerCase() === (localItem.playerName || "").trim().toLowerCase() &&
+                            serverItem.lessonTitle === localItem.lessonTitle &&
+                            (serverItem.errors || 0) === (localItem.errors || 0) &&
+                            (serverItem.accuracy || 0) === (localItem.accuracy || 0) &&
+                            (serverItem.completion !== undefined ? serverItem.completion : 100) === localItem.completion &&
+                            Math.abs((serverItem.timeTaken || 0) - (localItem.timeTaken || 0)) <= 1
+                        );
+                        if (!alreadyInServer) {
+                            allSavedStats.unshift(localItem);
+                        }
+                    });
+
+                    return allSavedStats.sort((a, b) => {
                         const numA = parseInt((a.lessonTitle || "").match(/Bài (\d+)/i)?.[1] || 999, 10);
                         const numB = parseInt((b.lessonTitle || "").match(/Bài (\d+)/i)?.[1] || 999, 10);
                         if (numA !== numB) return numA - numB;
@@ -690,10 +704,10 @@
                     });
                 } else {
                     const targetName = playerName.trim().toLowerCase();
-                    if (!targetName) return stats;
-                    return stats.filter(stat => (stat.playerName || "").trim().toLowerCase() === targetName);
+                    if (!targetName) return combinedSessionStats;
+                    return combinedSessionStats.filter(stat => (stat.playerName || "").trim().toLowerCase() === targetName);
                 }
-            }, [combinedSessionStats, isTeacherMode, playerName]);
+            }, [isTeacherMode, statsData, localSessionStats, combinedSessionStats, playerName]);
 
             const exportToCSV = () => {
                 let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
