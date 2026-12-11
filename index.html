@@ -411,13 +411,14 @@
 
             const [showStats, setShowStats] = React.useState(false);
             const [statsData, setStatsData] = React.useState([]);
+            const [localSessionStats, setLocalSessionStats] = React.useState([]);
             const [isTeacherMode, setIsTeacherMode] = React.useState(false);
             
             const [activeCode, setActiveCode] = React.useState(null); 
             const [accuracy, setAccuracy] = React.useState(100);
             const [hasError, setHasError] = React.useState(false); 
             
-            const [sessionStart] = React.useState(() => Date.now() - 30000); 
+            const [sessionStart] = React.useState(() => Date.now() - 3600000); 
 
             const currentText = (lesson.texts ? lesson.texts[currentLoop - 1] : lesson.text) || "";
             const maxLoops = lesson.texts ? lesson.texts.length : (lesson.loops || 3);
@@ -442,14 +443,28 @@
                     ? 0
                     : calcStandardAccuracy(finalCorrect, st.errors);
 
+                const cleanName = (st.playerName || "Khách").trim() || "Khách";
+                const nowMs = Date.now();
+                const entry = {
+                    id: "local-" + nowMs + "-" + Math.random().toString(36).slice(2, 7),
+                    playerName: cleanName,
+                    lessonTitle: st.lesson.title,
+                    errors: st.errors,
+                    accuracy: finalAcc,
+                    completion: completion,
+                    timeTaken: timeTaken,
+                    timeMs: nowMs
+                };
+
                 setIsFinished(true);
                 setIsTimeout(timedOut);
                 setAccuracy(finalAcc);
                 setFinalResult({ timeTaken, errors: st.errors, accuracy: finalAcc, completion });
+                setLocalSessionStats(prev => [entry, ...prev]);
 
                 if (db) {
                     db.collection("stats").add({
-                        playerName: st.playerName || "Khách",
+                        playerName: cleanName,
                         lessonTitle: st.lesson.title,
                         errors: st.errors,
                         accuracy: finalAcc,
@@ -488,9 +503,9 @@
                         }
                         return { id: doc.id, timeMs: timeMs, ...docData };
                     });
-                    const currentSessionData = data.filter(item => item.timeMs >= sessionStart);
+                    const currentSessionData = data.filter(item => item.timeMs === 0 || item.timeMs >= sessionStart);
                     setStatsData(currentSessionData);
-                });
+                }, err => console.log(err));
                 return () => unsubscribe();
             }, [sessionStart]);
 
@@ -614,7 +629,8 @@
             };
             
             const clearAllData = async () => {
-                if (!db) return alert("Máy chủ đang ngoại tuyến, không thể xóa.");
+                setLocalSessionStats([]);
+                if (!db) return alert("Đã xóa dữ liệu phiên hiện tại.");
                 if (window.confirm("Thầy/Cô có chắc chắn muốn XÓA VĨNH VIỄN toàn bộ lịch sử điểm trên máy chủ không?")) {
                     try {
                         const snapshot = await db.collection("stats").get();
@@ -639,8 +655,26 @@
                 }
             };
 
+            const combinedSessionStats = React.useMemo(() => {
+                const merged = [...statsData];
+                localSessionStats.forEach(localItem => {
+                    const alreadyInServer = merged.some(serverItem =>
+                        (serverItem.playerName || "").trim().toLowerCase() === (localItem.playerName || "").trim().toLowerCase() &&
+                        serverItem.lessonTitle === localItem.lessonTitle &&
+                        (serverItem.errors || 0) === (localItem.errors || 0) &&
+                        (serverItem.accuracy || 0) === (localItem.accuracy || 0) &&
+                        (serverItem.completion !== undefined ? serverItem.completion : 100) === localItem.completion &&
+                        Math.abs((serverItem.timeTaken || 0) - (localItem.timeTaken || 0)) <= 1
+                    );
+                    if (!alreadyInServer) {
+                        merged.unshift(localItem);
+                    }
+                });
+                return merged;
+            }, [statsData, localSessionStats]);
+
             const displayedStats = React.useMemo(() => {
-                let stats = [...statsData];
+                let stats = [...combinedSessionStats];
                 if (isTeacherMode) {
                     return stats.sort((a, b) => {
                         const numA = parseInt((a.lessonTitle || "").match(/Bài (\d+)/i)?.[1] || 999, 10);
@@ -655,17 +689,17 @@
                         return (a.timeTaken || 0) - (b.timeTaken || 0);
                     });
                 } else {
-                    return stats.filter(stat => (stat.playerName || "").toLowerCase() === playerName.toLowerCase() && playerName.trim() !== "");
+                    const targetName = playerName.trim().toLowerCase();
+                    if (!targetName) return stats;
+                    return stats.filter(stat => (stat.playerName || "").trim().toLowerCase() === targetName);
                 }
-            }, [statsData, isTeacherMode, playerName]);
+            }, [combinedSessionStats, isTeacherMode, playerName]);
 
             const exportToCSV = () => {
                 let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
                 csvContent += "Thời gian,Tên Học Sinh,Bài tập,Số lỗi,Chính xác,% Hoàn thành\n";
 
-                const statsToExport = isTeacherMode ? displayedStats : statsData.filter(stat => (stat.playerName || "").toLowerCase() === playerName.toLowerCase());
-
-                statsToExport.forEach(stat => {
+                displayedStats.forEach(stat => {
                     const timeStr = formatTime(stat.timeTaken);
                     const name = `"${stat.playerName || ""}"`;
                     const lessonTitle = `"${stat.lessonTitle || ""}"`;
