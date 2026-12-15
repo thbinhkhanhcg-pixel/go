@@ -125,12 +125,12 @@
         }
 
         const firebaseConfig = {
-            apiKey: "AIzaSyC3YrmmnBiQm3CeFM83pXua_zkdQ0sC64o",
-            authDomain: "typing-practice-650d5.firebaseapp.com",
-            projectId: "typing-practice-650d5",
-            storageBucket: "typing-practice-650d5.firebasestorage.app",
-            messagingSenderId: "873105029860",
-            appId: "1:873105029860:web:323a84bf36169c22da0af1"
+            apiKey: "AIzaSyDQTpb0jrMMpMjeERmzU4qzhG1msIPqUa8",
+            authDomain: "go-typing.firebaseapp.com",
+            projectId: "go-typing",
+            storageBucket: "go-typing.firebasestorage.app",
+            messagingSenderId: "227588906157",
+            appId: "1:227588906157:web:4a53e6d6a39daab6203a24"
         };
         
         let db = null;
@@ -947,7 +947,7 @@
                                         <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 bg-gray-100 px-3 py-1.5 rounded-lg text-sm border hover:bg-gray-200">
                                             <input type="checkbox" checked={isTeacherMode} onChange={(e) => setIsTeacherMode(e.target.checked)} className="w-4 h-4 rounded text-green-600" />Giáo viên
                                         </label>
-                                        <button onClick={() => setShowStats(false)} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">&times;</button>
+                                        <button onClick={() => setShowStats(false)} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">×</button>
                                     </div>
                                 </div>
                                 {statsError ? (
