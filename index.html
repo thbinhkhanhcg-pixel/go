@@ -411,6 +411,7 @@
 
             const [showStats, setShowStats] = React.useState(false);
             const [statsData, setStatsData] = React.useState([]);
+            const [statsError, setStatsError] = React.useState("");
             const [localSessionStats, setLocalSessionStats] = React.useState([]);
             const [isTeacherMode, setIsTeacherMode] = React.useState(false);
             
@@ -470,8 +471,13 @@
                         accuracy: finalAcc,
                         completion: completion,
                         timeTaken: timeTaken,
+                        clientTimeMs: nowMs,
                         timestamp: firebase.firestore.FieldValue.serverTimestamp()
-                    }).catch(err => console.log(err));
+                    }).then(() => {
+                        setStatsError("");
+                    }).catch(err => {
+                        setStatsError("Lỗi lưu điểm lên máy chủ: " + (err && err.message ? err.message : "Không có quyền ghi"));
+                    });
                 }
             }, []);
 
@@ -494,17 +500,22 @@
 
             React.useEffect(() => {
                 if (!db) return;
-                const unsubscribe = db.collection("stats").orderBy("timestamp", "desc").limit(300).onSnapshot(snapshot => {
+                const unsubscribe = db.collection("stats").limit(300).onSnapshot(snapshot => {
+                    setStatsError("");
                     const data = snapshot.docs.map(doc => {
                         const docData = doc.data();
                         let timeMs = 0;
                         if (docData.timestamp && typeof docData.timestamp.toMillis === 'function') {
                             timeMs = docData.timestamp.toMillis();
+                        } else if (typeof docData.clientTimeMs === 'number') {
+                            timeMs = docData.clientTimeMs;
                         }
                         return { id: doc.id, timeMs: timeMs, ...docData };
-                    });
+                    }).sort((a, b) => (b.timeMs || 0) - (a.timeMs || 0));
                     setStatsData(data);
-                }, err => console.log(err));
+                }, err => {
+                    setStatsError("Lỗi đọc dữ liệu từ máy chủ: " + (err && err.message ? err.message : "Không có quyền đọc"));
+                });
                 return () => unsubscribe();
             }, []);
 
@@ -647,9 +658,10 @@
                         });
                         if (count > 0) batches.push(currentBatch.commit());
                         await Promise.all(batches);
+                        setStatsData([]);
                         alert("Đã làm sạch toàn bộ dữ liệu thành công!");
                     } catch (error) {
-                        alert("Có lỗi xảy ra khi xóa dữ liệu.");
+                        alert("Có lỗi xảy ra khi xóa dữ liệu: " + (error && error.message ? error.message : ""));
                     }
                 }
             };
@@ -935,9 +947,14 @@
                                         <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 bg-gray-100 px-3 py-1.5 rounded-lg text-sm border hover:bg-gray-200">
                                             <input type="checkbox" checked={isTeacherMode} onChange={(e) => setIsTeacherMode(e.target.checked)} className="w-4 h-4 rounded text-green-600" />Giáo viên
                                         </label>
-                                        <button onClick={() => setShowStats(false)} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">×</button>
+                                        <button onClick={() => setShowStats(false)} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">&times;</button>
                                     </div>
                                 </div>
+                                {statsError ? (
+                                    <div className="bg-red-50 text-red-700 px-4 py-2 text-sm font-semibold border-b border-red-200">
+                                        ⚠️ {statsError}
+                                    </div>
+                                ) : null}
                                 <div className="p-0 overflow-y-auto bg-gray-50">
                                     <table className="w-full text-left bg-white shadow-sm border-collapse">
                                         <thead className="bg-green-50 text-green-800 sticky top-0 z-10 shadow-sm">
