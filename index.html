@@ -124,6 +124,8 @@
             }
         }
 
+        const TEACHER_PASSCODE = "0977889090";
+
         const firebaseConfig = {
             apiKey: "AIzaSyDQTpb0jrMMpMjeERmzU4qzhG1msIPqUa8",
             authDomain: "go-typing.firebaseapp.com",
@@ -414,6 +416,9 @@
             const [statsError, setStatsError] = React.useState("");
             const [localSessionStats, setLocalSessionStats] = React.useState([]);
             const [isTeacherMode, setIsTeacherMode] = React.useState(false);
+            const [showPasscodeModal, setShowPasscodeModal] = React.useState(false);
+            const [passcodeInput, setPasscodeInput] = React.useState("");
+            const [passcodeError, setPasscodeError] = React.useState("");
             
             const [activeCode, setActiveCode] = React.useState(null); 
             const [accuracy, setAccuracy] = React.useState(100);
@@ -609,6 +614,37 @@
                 }
             };
 
+            const closeStatsModal = () => {
+                setShowStats(false);
+                setIsTeacherMode(false);
+                setShowPasscodeModal(false);
+                setPasscodeInput("");
+                setPasscodeError("");
+            };
+
+            const handleTeacherCheckboxChange = (e) => {
+                if (e.target.checked) {
+                    setPasscodeInput("");
+                    setPasscodeError("");
+                    setShowPasscodeModal(true);
+                } else {
+                    setIsTeacherMode(false);
+                    setPasscodeError("");
+                }
+            };
+
+            const handleVerifyPasscode = (e) => {
+                if (e) e.preventDefault();
+                if (passcodeInput.trim() === TEACHER_PASSCODE) {
+                    setIsTeacherMode(true);
+                    setShowPasscodeModal(false);
+                    setPasscodeInput("");
+                    setPasscodeError("");
+                } else {
+                    setPasscodeError("Mật khẩu không đúng. Vui lòng thử lại.");
+                }
+            };
+
             const resetLesson = (targetLesson = lesson) => {
                 setCurrentIndex(0); 
                 setCurrentLoop(1);
@@ -621,6 +657,10 @@
                 setFinalResult(null);
                 setTimeLeft(targetLesson.isExam ? (targetLesson.timeLimit || 600) : null);
                 setShowStats(false); 
+                setIsTeacherMode(false);
+                setShowPasscodeModal(false);
+                setPasscodeInput("");
+                setPasscodeError("");
                 setHasError(false);
             };
 
@@ -639,6 +679,10 @@
             };
             
             const clearAllData = async () => {
+                if (!isTeacherMode) {
+                    setShowPasscodeModal(true);
+                    return;
+                }
                 setLocalSessionStats([]);
                 if (!db) return alert("Đã xóa dữ liệu phiên hiện tại.");
                 if (window.confirm("Thầy/Cô có chắc chắn muốn XÓA VĨNH VIỄN toàn bộ lịch sử điểm trên máy chủ không?")) {
@@ -826,7 +870,7 @@
                             )}
                             
                             <span className="font-bold text-blue-400">Chính xác: {accuracy}%</span>
-                            <button onClick={() => setShowStats(true)} className="bg-[#dcfce7] border border-[#22c55e] text-[#166534] px-4 py-1.5 rounded font-bold shadow-sm hover:bg-[#bbf7d0] transition flex items-center gap-2">
+                            <button onClick={() => { setIsTeacherMode(false); setShowStats(true); }} className="bg-[#dcfce7] border border-[#22c55e] text-[#166534] px-4 py-1.5 rounded font-bold shadow-sm hover:bg-[#bbf7d0] transition flex items-center gap-2">
                                 📊 Thống kê
                             </button>
                         </div>
@@ -945,9 +989,9 @@
                                             <button onClick={clearAllData} className="bg-red-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-red-600 transition">🗑️ Làm sạch</button>
                                         ) : null}
                                         <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 bg-gray-100 px-3 py-1.5 rounded-lg text-sm border hover:bg-gray-200">
-                                            <input type="checkbox" checked={isTeacherMode} onChange={(e) => setIsTeacherMode(e.target.checked)} className="w-4 h-4 rounded text-green-600" />Giáo viên
+                                            <input type="checkbox" checked={isTeacherMode} onChange={handleTeacherCheckboxChange} className="w-4 h-4 rounded text-green-600" />Giáo viên
                                         </label>
-                                        <button onClick={() => setShowStats(false)} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">×</button>
+                                        <button onClick={closeStatsModal} className="text-gray-500 hover:text-red-500 text-3xl font-bold ml-2">&times;</button>
                                     </div>
                                 </div>
                                 {statsError ? (
@@ -997,6 +1041,37 @@
                                     </table>
                                 </div>
                             </div>
+                        </div>
+                    ) : null}
+
+                    {showPasscodeModal ? (
+                        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70]">
+                            <form onSubmit={handleVerifyPasscode} className="bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-w-sm w-11/12 animate-pop-in border-2 border-green-500">
+                                <h3 className="text-xl font-bold text-gray-800">🔐 Xác thực Giáo viên</h3>
+                                <p className="text-sm text-gray-600">Nhập mật khẩu giáo viên để mở bảng tổng hợp và nút Làm sạch.</p>
+                                <input
+                                    type="password"
+                                    value={passcodeInput}
+                                    onChange={(e) => { setPasscodeInput(e.target.value); setPasscodeError(""); }}
+                                    placeholder="Nhập mật khẩu..."
+                                    className="w-full text-base p-2.5 border-2 border-gray-300 rounded-xl outline-none focus:border-green-600 font-bold text-gray-800"
+                                    autoFocus
+                                />
+                                {passcodeError ? (
+                                    <div className="text-sm font-semibold text-red-600">{passcodeError}</div>
+                                ) : null}
+                                <div className="flex justify-end gap-2 mt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setShowPasscodeModal(false); setPasscodeInput(""); setPasscodeError(""); }}
+                                        className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-sm"
+                                    >Hủy</button>
+                                    <button
+                                        type="submit"
+                                        className="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-sm"
+                                    >Xác nhận</button>
+                                </div>
+                            </form>
                         </div>
                     ) : null}
                 </div>
