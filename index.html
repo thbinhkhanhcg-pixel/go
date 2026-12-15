@@ -400,7 +400,8 @@
         function App() {
             const [playerName, setPlayerName] = React.useState("");
             const [selectedGrade, setSelectedGrade] = React.useState(3);
-            const [studentClass, setStudentClass] = React.useState("3.1");
+            const [grade2Class, setGrade2Class] = React.useState("2.1");
+            const [grade3Class, setGrade3Class] = React.useState("3.1");
             const [isNameConfirmed, setIsNameConfirmed] = React.useState(false); 
             const [showNameModal, setShowNameModal] = React.useState(false);     
             
@@ -434,13 +435,7 @@
 
             const currentText = (lesson.texts ? lesson.texts[currentLoop - 1] : lesson.text) || "";
             const maxLoops = lesson.texts ? lesson.texts.length : (lesson.loops || 3);
-            const classOptions = selectedGrade === 2 ? GRADE_2_CLASSES : GRADE_3_CLASSES;
-
-            const handleSelectGrade = (gradeNum) => {
-                setSelectedGrade(gradeNum);
-                const list = gradeNum === 2 ? GRADE_2_CLASSES : GRADE_3_CLASSES;
-                setStudentClass(prev => (list.includes(prev) ? prev : list[0]));
-            };
+            const studentClass = selectedGrade === 2 ? grade2Class : grade3Class;
 
             const latestStateRef = React.useRef({});
             latestStateRef.current = { lesson, currentLoop, currentIndex, correctChars, errors, playerName, studentClass, startTime, isFinished };
@@ -842,40 +837,57 @@
                                     className="w-full text-xl p-3 border-2 border-blue-400 rounded-xl outline-none focus:border-blue-600 font-bold text-center text-gray-800 shadow-inner" autoFocus
                                 />
 
-                                <div className="w-full bg-blue-50/80 border-2 border-blue-200 rounded-2xl p-4 flex flex-col gap-3">
-                                    <div className="flex items-center justify-around gap-4">
-                                        <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-800 text-base select-none">
+                                <div className="w-full bg-blue-50/70 border-2 border-blue-200 rounded-2xl p-4 grid grid-cols-2 gap-4">
+                                    <div className="flex flex-col gap-2.5">
+                                        <label className="flex items-center justify-center gap-2 cursor-pointer font-bold text-gray-800 text-base select-none">
                                             <input
                                                 type="checkbox"
                                                 checked={selectedGrade === 2}
-                                                onChange={() => handleSelectGrade(2)}
+                                                onChange={() => setSelectedGrade(2)}
                                                 className="w-5 h-5 rounded text-blue-600 cursor-pointer"
                                             />
                                             <span>Lớp 2</span>
                                         </label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-bold text-gray-800 text-base select-none">
+                                        <select
+                                            aria-label="Chọn lớp khối 2"
+                                            value={grade2Class}
+                                            disabled={selectedGrade !== 2}
+                                            onChange={(e) => setGrade2Class(e.target.value)}
+                                            className={`w-full p-2.5 border-2 rounded-xl font-bold text-base text-center outline-none transition ${
+                                                selectedGrade === 2
+                                                    ? 'border-blue-400 bg-white text-gray-800 focus:border-blue-600 cursor-pointer'
+                                                    : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                                            }`}
+                                        >
+                                            {GRADE_2_CLASSES.map(cls => (
+                                                <option key={cls} value={cls}>{cls}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="flex flex-col gap-2.5">
+                                        <label className="flex items-center justify-center gap-2 cursor-pointer font-bold text-gray-800 text-base select-none">
                                             <input
                                                 type="checkbox"
                                                 checked={selectedGrade === 3}
-                                                onChange={() => handleSelectGrade(3)}
+                                                onChange={() => setSelectedGrade(3)}
                                                 className="w-5 h-5 rounded text-blue-600 cursor-pointer"
                                             />
                                             <span>Lớp 3</span>
                                         </label>
-                                    </div>
-
-                                    <div className="flex items-center justify-between gap-3">
-                                        <label htmlFor="studentClassSelect" className="font-bold text-gray-700 text-sm whitespace-nowrap">
-                                            Ô lớp:
-                                        </label>
                                         <select
-                                            id="studentClassSelect"
-                                            value={studentClass}
-                                            onChange={(e) => setStudentClass(e.target.value)}
-                                            className="flex-1 p-2.5 border-2 border-blue-300 rounded-xl bg-white text-gray-800 font-bold text-base outline-none focus:border-blue-600 cursor-pointer"
+                                            aria-label="Chọn lớp khối 3"
+                                            value={grade3Class}
+                                            disabled={selectedGrade !== 3}
+                                            onChange={(e) => setGrade3Class(e.target.value)}
+                                            className={`w-full p-2.5 border-2 rounded-xl font-bold text-base text-center outline-none transition ${
+                                                selectedGrade === 3
+                                                    ? 'border-blue-400 bg-white text-gray-800 focus:border-blue-600 cursor-pointer'
+                                                    : 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
+                                            }`}
                                         >
-                                            {classOptions.map(cls => (
-                                                <option key={cls} value={cls}>Lớp {cls}</option>
+                                            {GRADE_3_CLASSES.map(cls => (
+                                                <option key={cls} value={cls}>{cls}</option>
                                             ))}
                                         </select>
                                     </div>
