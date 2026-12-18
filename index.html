@@ -125,6 +125,7 @@
         }
 
         const TEACHER_PASSCODE = "0977889090";
+        const EXAM_13_CODE = "2026";
         const GRADE_2_CLASSES = ["2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8"];
         const GRADE_3_CLASSES = ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"];
         const ALL_CLASSES = [...GRADE_2_CLASSES, ...GRADE_3_CLASSES];
@@ -230,6 +231,23 @@
                     "Song co nguon tu suoi chay ra",
                     "Tim moi nguoi la que nha nho",
                     "Tinh nong tham nhu mat troi xa."
+                ]
+            },
+            {
+                id: 13,
+                title: "Bài 13: Kiểm tra",
+                isExam: true,
+                requiresCode: EXAM_13_CODE,
+                timeLimit: 600,
+                texts: [
+                    "Chu be loat choat",
+                    "Cai xac xinh xinh",
+                    "Cai chan thoan thoat",
+                    "Cai dau nghenh nghenh",
+                    "Ca lo doi lech",
+                    "Mom huyt sao vang",
+                    "Nhu con chim chich",
+                    "Nhay tren duong vang"
                 ]
             }
         ];
@@ -417,6 +435,9 @@
             const [showNameModal, setShowNameModal] = React.useState(false);     
             
             const [lesson, setLesson] = React.useState(lessons[0]);
+            const [pendingExamLesson, setPendingExamLesson] = React.useState(null);
+            const [examCodeInput, setExamCodeInput] = React.useState("");
+            const [examCodeError, setExamCodeError] = React.useState("");
             const [currentLoop, setCurrentLoop] = React.useState(1);
             const [currentIndex, setCurrentIndex] = React.useState(0);
             
@@ -690,11 +711,43 @@
                 setHasError(false);
             };
 
+            const selectLessonWithGate = (selected) => {
+                if (!selected) return;
+                if (selected.requiresCode) {
+                    setPendingExamLesson(selected);
+                    setExamCodeInput("");
+                    setExamCodeError("");
+                    return;
+                }
+                setLesson(selected);
+                resetLesson(selected);
+            };
+
+            const handleVerifyExamCode = (e) => {
+                if (e) e.preventDefault();
+                if (!pendingExamLesson) return;
+                if (examCodeInput.trim() === pendingExamLesson.requiresCode) {
+                    const target = pendingExamLesson;
+                    setPendingExamLesson(null);
+                    setExamCodeInput("");
+                    setExamCodeError("");
+                    setLesson(target);
+                    resetLesson(target);
+                } else {
+                    setExamCodeError("Mã vào thi không đúng. Vui lòng nhập mã 2026.");
+                }
+            };
+
+            const handleCancelExamCode = () => {
+                setPendingExamLesson(null);
+                setExamCodeInput("");
+                setExamCodeError("");
+            };
+
             const handleNextLesson = () => {
                 const currentIdx = lessons.findIndex(l => l.id === lesson.id);
                 const nextLesson = currentIdx < lessons.length - 1 ? lessons[currentIdx + 1] : lessons[0];
-                setLesson(nextLesson);
-                resetLesson(nextLesson);
+                selectLessonWithGate(nextLesson);
             };
 
             const formatTime = (seconds) => {
@@ -962,7 +1015,7 @@
                                 value={lesson.id} 
                                 onChange={(e) => { 
                                     const selected = lessons.find(l => l.id.toString() === e.target.value);
-                                    if(selected) { setLesson(selected); resetLesson(selected); }
+                                    if (selected) selectLessonWithGate(selected);
                                     e.target.blur(); 
                                 }}
                             >
@@ -1182,6 +1235,37 @@
                                     </table>
                                 </div>
                             </div>
+                        </div>
+                    ) : null}
+
+                    {pendingExamLesson ? (
+                        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70]">
+                            <form onSubmit={handleVerifyExamCode} className="bg-white rounded-2xl shadow-2xl p-6 flex flex-col gap-4 max-w-sm w-11/12 animate-pop-in border-2 border-blue-500">
+                                <h3 className="text-xl font-bold text-gray-800">📝 Mã vào thi — {pendingExamLesson.title}</h3>
+                                <p className="text-sm text-gray-600">Thời gian làm bài: 10 phút. Nhập mã vào thi do giáo viên cung cấp để bắt đầu.</p>
+                                <input
+                                    type="password"
+                                    value={examCodeInput}
+                                    onChange={(e) => { setExamCodeInput(e.target.value); setExamCodeError(""); }}
+                                    placeholder="Nhập mã vào thi..."
+                                    className="w-full text-base p-2.5 border-2 border-gray-300 rounded-xl outline-none focus:border-blue-600 font-bold text-gray-800 text-center"
+                                    autoFocus
+                                />
+                                {examCodeError ? (
+                                    <div className="text-sm font-semibold text-red-600">{examCodeError}</div>
+                                ) : null}
+                                <div className="flex justify-end gap-2 mt-1">
+                                    <button
+                                        type="button"
+                                        onClick={handleCancelExamCode}
+                                        className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold text-sm"
+                                    >Hủy</button>
+                                    <button
+                                        type="submit"
+                                        className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm"
+                                    >Vào thi</button>
+                                </div>
+                            </form>
                         </div>
                     ) : null}
 
