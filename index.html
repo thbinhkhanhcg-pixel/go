@@ -989,15 +989,20 @@
                     <div className="bg-[#202124] text-white p-2 flex justify-between items-center shadow-md z-20 h-14">
                         <div className="flex items-center gap-3 h-full">
                             <div className="font-bold text-lg ml-2 flex items-center gap-2">⌨️ Go</div>
-                            <div className={`bg-white rounded px-2 py-1 flex items-center h-8 border-2 ${!isNameConfirmed ? 'border-transparent' : 'border-green-500'} ml-2`}>
+                            <div
+                                onClick={(e) => { e.stopPropagation(); setShowNameModal(true); }}
+                                className={`bg-white rounded px-2 py-1 flex items-center h-8 border-2 ${!isNameConfirmed ? 'border-transparent' : 'border-green-500'} ml-2 cursor-pointer`}
+                            >
                                 <span className="text-gray-500 mr-2 text-sm">👤</span>
                                 <input 
                                     id="playerNameInput"
                                     type="text" placeholder="Nhập tên của em..." value={playerName} 
+                                    onClick={(e) => { e.stopPropagation(); e.target.blur(); setShowNameModal(true); }}
+                                    onFocus={(e) => { e.target.blur(); setShowNameModal(true); }}
                                     onChange={(e) => { setPlayerName(e.target.value); setIsNameConfirmed(false); }} 
                                     onBlur={handleNameBlur}
                                     onKeyDown={handleNameKeyDown}
-                                    className="text-black outline-none border-none bg-transparent w-36 text-sm font-bold"
+                                    className="text-black outline-none border-none bg-transparent w-36 text-sm font-bold cursor-pointer"
                                 />
                             </div>
                             <button
