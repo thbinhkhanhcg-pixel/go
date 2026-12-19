@@ -418,7 +418,7 @@
         const calcExpectedScore = (completionPercent, accuracyPercent) => {
             const comp = Math.max(0, Math.min(100, Number(completionPercent) || 0));
             const acc = Math.max(0, Math.min(100, Number(accuracyPercent) || 0));
-            const rawScore = ((comp / 100) * 4) + ((acc / 100) * 5);
+            const rawScore = ((comp / 100) * 3) + ((acc / 100) * 5);
             return Math.round(rawScore);
         };
 
